@@ -35,6 +35,36 @@ def encode_image(source_image, message, output_image):
 
     print("Message successfully hidden in:", output_image)
 
+    
+
+def decode_image(source_image):
+    # Open the image and convert it into a matrix
+    image = Image.open(source_image).convert("RGB")
+    flat_pixels = np.array(image).flatten()
+
+    # 1. Read the first 32 bits to get the message length (no loop needed here!)
+    length_bits = flat_pixels[:32] & 1
+    binary_length = ''.join(str(bit) for bit in length_bits)
+    message_length = int(binary_length, 2)
+
+    # Safety check
+    total_bits = 32 + (message_length * 8)
+    if total_bits > flat_pixels.size or message_length <= 0:
+        return "Error: No valid secret message found in this image."
+
+    # 2. Extract all message bits using ONE single loop
+    message_bits = []
+    for i in range(32, total_bits):
+        message_bits.append(flat_pixels[i] & 1)
+
+    # 3. Pack the bits into bytes and decode to text
+    message_bytes = np.packbits(message_bits).tobytes()
+    
+    try:
+        return message_bytes.decode("utf-8")
+    except UnicodeDecodeError:
+        return "Error: Could not decode the hidden data into text."
+
 
 def main():
     print("=== University Steganography Project (Matrix LSB) ===")
